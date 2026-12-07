@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: booking-api
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate       # Flyway owns the schema
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  bootstrap:
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
+  booking:
+    zone: ${BOOKING_ZONE:Africa/Douala}
+    cancellation-window-hours: 2
+    max-active-per-customer: 3
+    slot-step-minutes: 30
+    max-advance-days: 90
+  reminders:
+    enabled: true
+    window-hours: 24
+    interval-ms: 60000
+  mail:
+    enabled: false
+    from: no-reply@example.com
+
+logging:
+  level:
+    root: INFO
+    com.example.booking: INFO

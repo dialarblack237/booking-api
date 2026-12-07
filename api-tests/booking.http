@@ -1,0 +1,92 @@
+### Requests for the VS Code "REST Client" extension or IntelliJ HTTP client.
+### Start the API first (./mvnw spring-boot:run). The dev profile loads FICTIONAL sample data:
+### admin@example.com, staff1@example.com, staff2@example.com, customer@example.com (password: dev-password).
+
+@host = http://localhost:8080
+
+### 1. Register a customer (returns a token)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "email": "ada@example.com", "password": "s3cret-pass", "displayName": "Ada" }
+
+### 2. Log in as the sample customer
+# @name login
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "customer@example.com", "password": "dev-password" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### 3. Who am I?
+GET {{host}}/api/v1/users/me
+Authorization: Bearer {{token}}
+
+### 4. Services and providers (public)
+GET {{host}}/api/v1/services?sort=name,asc
+
+###
+GET {{host}}/api/v1/providers
+
+### 5. Free slots (change the date to an upcoming weekday)
+GET {{host}}/api/v1/availability?serviceId=1&providerId=1&date=2030-01-15
+
+### 6. Book a slot (copy a "start" value from step 5)
+# @name booking
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "serviceId": 1, "providerId": 1, "startTime": "2030-01-15T08:00:00Z" }
+
+###
+@bookingId = {{booking.response.body.id}}
+
+### 7. My bookings
+GET {{host}}/api/v1/bookings/me?page=0&size=10&sort=startTime,desc
+Authorization: Bearer {{token}}
+
+### 8. Cancel (customers: at least 2 hours before the start)
+POST {{host}}/api/v1/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{token}}
+
+### 9. Log in as staff
+# @name staffLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "staff1@example.com", "password": "dev-password" }
+
+###
+@staffToken = {{staffLogin.response.body.accessToken}}
+
+### 10. Confirm a booking (staff). Confirmed bookings get a reminder email 24h before the start.
+POST {{host}}/api/v1/bookings/{{bookingId}}/confirm
+Authorization: Bearer {{staffToken}}
+
+### 11. Agenda of provider 1 for a day
+GET {{host}}/api/v1/providers/1/agenda?date=2030-01-15
+Authorization: Bearer {{staffToken}}
+
+### 12. Replace weekly working hours (own provider)
+PUT {{host}}/api/v1/providers/1/working-hours
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "intervals": [
+  { "dayOfWeek": "MONDAY", "startTime": "09:00", "endTime": "12:00" },
+  { "dayOfWeek": "MONDAY", "startTime": "14:00", "endTime": "17:00" }
+] }
+
+### 13. Add a day off
+POST {{host}}/api/v1/providers/1/days-off
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "date": "2030-02-01", "reason": "Fictional holiday" }
+
+### 14. Complete / no-show (only after the appointment has started)
+POST {{host}}/api/v1/bookings/{{bookingId}}/complete
+Authorization: Bearer {{staffToken}}
